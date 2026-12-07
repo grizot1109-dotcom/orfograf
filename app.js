@@ -198,7 +198,7 @@ function renderLearn() {
   }).join("");
   $("#view").innerHTML = headerHTML(true) + `
     <div class="goal">${ring(d.n / GOAL)}<div><b>Цель дня ${Math.min(d.n, GOAL)} / ${GOAL}</b><small>${left ? `Ещё ${left} ${plural(left, "задание", "задания", "заданий")} — и огонёк горит` : "Цель выполнена, огонёк горит!"}</small></div></div>
-    ${examCardHTML()}
+    ${wrapBannerHTML()}${examCardHTML()}
     <div class="route"><div><h1>Маршрут</h1><span class="muted">${TOPICS.length} тем · ${total} заданий · все открыты</span></div><span class="avg">${avg}%</span></div>
     <button class="thbtn" id="thAll"><span>📖</span><span class="tx"><b>Теория</b><small>правила, таблицы, исключения по всем темам</small></span><i>›</i></button>
     <div class="map" id="map" style="height:${H}px"><svg class="deco" id="deco" aria-hidden="true"></svg><svg class="path" id="mapPath"></svg>${nodes}
@@ -217,7 +217,7 @@ function renderLearn() {
   deco.innerHTML = decorDefs() + decorSVG(skinNow(), W, H, gaps);
   $("#mapPath").setAttribute("viewBox", `0 0 ${W} ${H}`);
   $("#mapPath").innerHTML = `<path d="${p}" class="pb"/><path d="${p}" class="pw"/>${done}`;
-  $("#thAll").onclick = theoryListSheet;
+  $("#thAll").onclick = theoryListSheet; bindWrap($("#view"));
   bindExamCard();
   map.onclick = e => { const b = e.target.closest("[data-topic]"); if (b) topicSheet(+b.dataset.topic); };
 }
@@ -406,6 +406,9 @@ function finishLesson() {
     state.perfectRun = perfect ? (state.perfectRun || 0) + 1 : 0; state.maxPerfectRun = Math.max(state.maxPerfectRun || 0, state.perfectRun);
     if (perfect && h >= 23) state.cnt.night = (state.cnt.night || 0) + 1;
     if (perfect && h < 7) state.cnt.morning = (state.cnt.morning || 0) + 1;
+    const yr = new Date().getFullYear(); state.yl = state.yl || {}; state.yh = state.yh || {};
+    const yl = state.yl[yr] || (state.yl[yr] = {}); yl[L.topic.id] = (yl[L.topic.id] || 0) + 1;
+    const yh = state.yh[yr] || (state.yh[yr] = Array(24).fill(0)); yh[h]++;
   }
   save(); backupDirty = true; syncSoon(); setTimeout(() => { checkMedals(); checkCosmetics(); }, 300);
   const lv = lvl(), st = streak();
@@ -780,15 +783,15 @@ function renderProfile() {
     <div class="card"><h2>Статус</h2><p class="muted" style="margin:4px 0 0;font-size:14px">Стоит рядом с ником.</p>
       <div class="emojis">${AV_EMOJI.map(e => `<button data-e="${e}" aria-pressed="${e === me.status}" aria-label="${e}">${e}</button>`).join("")}</div>
       ${me.status ? `<button class="link" id="stReset">Убрать статус</button>` : ""}</div>
-    ${accountCardHTML()}
+    ${wrapBannerHTML(true)}${accountCardHTML()}
     ${cosmeticsCardHTML()}
     ${skinCardHTML()}
     <div class="btns" style="margin:-4px 0 12px"><button class="btn gh" id="myProf">Как меня видят друзья</button></div>
-    <p class="muted" style="font-size:12px;text-align:center">Ник, фото и статус общие с «Формулографом».<br>Версия 37</p>`;
+    <p class="muted" style="font-size:12px;text-align:center">Ник, фото и статус общие с «Формулографом».<br>Версия 38</p>`;
   $("#ren").onclick = () => openSheet(`<h2>Ник</h2><form class="field" id="nf"><input id="nn" maxlength="16" value="${esc(me.name || "")}"><button class="btn">Сохранить</button></form><div class="err" id="ne"></div>`, s => {
     s.querySelector("#nf").onsubmit = async e => { e.preventDefault(); if (await setNick(s.querySelector("#nn").value, s.querySelector("#ne"))) { closeSheet(); toast("Ник сохранён"); } };
   });
-  bindMedalClicks($("#view")); bindCosmetics($("#view")); bindAccountCard();
+  bindMedalClicks($("#view")); bindCosmetics($("#view")); bindAccountCard(); bindWrap($("#view"));
   document.querySelectorAll(".emojis button").forEach(b => b.onclick = () => setStatus(b.dataset.e === me.status ? "" : b.dataset.e));
   const sr = $("#stReset"); if (sr) sr.onclick = () => setStatus("");
   const af = $("#avFile"); if (af) af.onchange = () => { if (af.files && af.files[0]) uploadPhoto(af.files[0]); };
